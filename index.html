@@ -126,7 +126,7 @@
       { type: '🌙', ability: 'Glide', desc: 'Reduced gravity' },
       { type: '🔥', ability: 'Dash', desc: 'Horizontal dash' },
       { type: '💧', ability: 'Float', desc: 'Hover in air' },
-      { type: '🍃', ability: 'Bounce', desc: 'Extra jump height' }
+      { type: '🌟', ability: 'Nova', desc: 'Massive upward burst + particles' },
     ];
 
     function generateLevel() {
@@ -203,6 +203,21 @@
       if (card.name === 'Dash') { player.vx = player.facing * 14; player.vy = -1; }
       if (card.name === 'Float') { player.vy = -0.4; gravity = 0.07; setTimeout(() => gravity = 0.42, 2800); }
       if (card.name === 'Bounce') { jumpPower = -14.5; setTimeout(() => jumpPower = -11.2, 4500); }
+      if (card.name === 'Nova') {
+        player.vy = -18;
+        shake = 15;
+        playChord([440, 554, 659, 880, 1100]);
+        for (let i = 0; i < 60; i++) {
+          particles.push({
+            x: player.x + 14, y: player.y + 20,
+            vx: (Math.random() - 0.5) * 16,
+            vy: (Math.random() - 0.5) * 16 - 8,
+            life: 80 + Math.random() * 40,
+            color: '#fef08a'
+          });
+        }
+        showMessage('NOVA BURST!');
+      }
       deck.splice(i, 1);
       updateUI();
     }
@@ -243,7 +258,13 @@
     function endRun(reason) {
       showingSummary = true;
       bestHeight = Math.max(bestHeight, Math.floor(-cameraY / 2));
-      document.getElementById('summary-text').innerHTML = reason + '<br>Height: ' + Math.floor(-cameraY / 2) + 'm<br>Bonds this run: ' + bonds + '<br>Best height: ' + bestHeight + 'm';
+      document.getElementById('summary-text').innerHTML = 
+        '<strong>' + reason + '</strong><br><br>' +
+        'Height reached: <b>' + Math.floor(-cameraY / 2) + 'm</b><br>' +
+        'Spirits bonded: <b>' + spiritsBonded + '/5</b><br>' +
+        'Bonds this run: <b>' + bonds + '</b><br>' +
+        'Best height: <b>' + bestHeight + 'm</b><br>' +
+        'Total bonds ever: <b>' + totalBondsEver + '</b>';
       document.getElementById('summary').style.display = 'block';
       playChord([392, 494, 587]);
     }
@@ -384,7 +405,8 @@
       updateUI();
     }
 
-    function drawPixelChar(x, y, facing, shielded) {
+    // ART PLACEHOLDERS: Replace drawPixelChar / drawSpirit with sprite sheet draws
+    // when AI-generated assets are ready. Current procedural versions are trailer-safe.
       const s = 2;
       const pal = shielded ? ['#60a5fa', '#3b82f6'] : ['#fbbf24', '#f59e0b'];
       ctx.fillStyle = pal[0];
