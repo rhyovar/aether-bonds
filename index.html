@@ -367,6 +367,11 @@
           player.y = p.y - player.h;
           player.vy = 0;
           player.onGround = true;
+          if (player.vy > 4) {
+            for (let i = 0; i < 5; i++) {
+              particles.push({ x: player.x + 14, y: player.y + 42, vx: (Math.random()-0.5)*4, vy: -1, life: 15, color: '#e9d5ff' });
+            }
+          }
         }
       }
 
