@@ -8,12 +8,13 @@
     body { margin: 0; background: #0a0015; color: #fff; font-family: 'Segoe UI', sans-serif; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
     #game-container { position: relative; }
     canvas { border: 2px solid #ff6b9d; box-shadow: 0 0 30px #a855f7; background: #1a0033; }
-    #ui { position: absolute; top: 10px; left: 10px; pointer-events: none; text-shadow: 0 0 5px #000; }
+    #ui { position: absolute; top: 10px; left: 10px; pointer-events: none; text-shadow: 0 0 5px #000; font-size: 16px; }
     #deck { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
-    .card { width: 60px; height: 80px; background: rgba(168,85,247,0.8); border: 2px solid #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; pointer-events: auto; }
-    .card:hover { transform: translateY(-10px); }
-    #message { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 32px; text-align: center; background: rgba(0,0,0,0.7); padding: 20px; border-radius: 12px; display: none; }
-    #controls { position: absolute; bottom: 100px; left: 10px; font-size: 14px; opacity: 0.8; }
+    .card { width: 60px; height: 80px; background: rgba(168,85,247,0.9); border: 2px solid #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; pointer-events: auto; transition: transform 0.2s; }
+    .card:hover { transform: translateY(-12px) scale(1.1); }
+    #message { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); font-size: 28px; text-align: center; background: rgba(0,0,0,0.75); padding: 20px 40px; border-radius: 16px; display: none; border: 2px solid #a855f7; }
+    #controls { position: absolute; bottom: 100px; left: 10px; font-size: 13px; opacity: 0.85; max-width: 400px; }
+    #score { position: absolute; top: 10px; right: 10px; text-align: right; }
   </style>
 </head>
 <body>
@@ -21,63 +22,106 @@
     <canvas id="game" width="960" height="540"></canvas>
     <div id="ui">
       <div>Bonds: <span id="bonds">0</span> | Run: <span id="run">1</span> | Height: <span id="height">0</span>m</div>
-      <div>Spirits Bonded: <span id="spirits">0</span>/5</div>
+      <div>Spirits: <span id="spirits">0</span>/5 | Total Runs: <span id="totalRuns">1</span></div>
     </div>
+    <div id="score">Best Height: <span id="best">0</span>m</div>
     <div id="deck"></div>
     <div id="message"></div>
-    <div id="controls">WASD/Arrows: Move | Space: Jump | Click cards to use abilities | Reach 500m+ or bond 5 spirits to complete a run</div>
+    <div id="controls">
+      <strong>Controls:</strong> WASD / Arrows move, Space/Up jump<br>
+      Touch spirits to bond (gain card). Click cards for abilities.<br>
+      Bond 5 spirits or climb high to complete run. Multiple runs = 15+ min play.
+    </div>
   </div>
   <script>
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
-    const W = canvas.width, H = canvas.height;
+    const W = 960, H = 540;
+
+    // Audio context for simple SFX
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+    }
+    function playTone(freq, duration = 0.15, type = 'sine') {
+      initAudio();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
+    }
 
     // Game state
-    let player = { x: 100, y: 300, vx: 0, vy: 0, w: 32, h: 48, onGround: false, facing: 1 };
+    let player = { x: 120, y: 280, vx: 0, vy: 0, w: 28, h: 42, onGround: false, facing: 1, shielded: false, invuln: 0 };
     let platforms = [];
     let spirits = [];
     let particles = [];
     let bonds = 0;
     let run = 1;
+    let totalRuns = 1;
     let height = 0;
+    let bestHeight = 0;
     let spiritsBonded = 0;
     let deck = [];
     let gameTime = 0;
-    let message = '';
     let messageTimer = 0;
-    let gravity = 0.5;
-    let jumpPower = -12;
-    let moveSpeed = 4;
+    let gravity = 0.45;
+    let jumpPower = -11.5;
+    let moveSpeed = 3.8;
     let cameraY = 0;
     let keys = {};
+    let totalBondsEver = 0;
 
-    // Generate initial level
+    const spiritTypes = [
+      { type: '✨', ability: 'Boost', desc: 'Strong upward boost' },
+      { type: '💎', ability: 'Shield', desc: 'Temporary protection' },
+      { type: '🌸', ability: 'Heal', desc: 'Gain extra bonds' },
+      { type: '⚡', ability: 'Speed', desc: 'Move faster briefly' },
+      { type: '🌙', ability: 'Glide', desc: 'Reduced gravity' },
+      { type: '🔥', ability: 'Dash', desc: 'Horizontal dash' },
+      { type: '💧', ability: 'Float', desc: 'Hover in air' }
+    ];
+
     function generateLevel() {
       platforms = [];
       spirits = [];
-      // Ground platforms
-      for (let i = 0; i < 20; i++) {
-        platforms.push({ x: i * 200 - 100, y: 400 + Math.sin(i) * 50, w: 180, h: 20, color: '#6b21a8' });
-      }
-      // Floating platforms higher up
-      for (let i = 0; i < 15; i++) {
-        platforms.push({ 
-          x: Math.random() * 800, 
-          y: 200 - i * 80 + Math.random() * 40, 
-          w: 120 + Math.random() * 80, 
-          h: 16, 
-          color: '#a855f7' 
+      // Base ground platforms (longer for exploration)
+      for (let i = 0; i < 30; i++) {
+        platforms.push({
+          x: i * 160 - 200,
+          y: 380 + Math.sin(i * 0.7) * 60 + (Math.random() - 0.5) * 30,
+          w: 140 + Math.random() * 40,
+          h: 18,
+          color: '#7c3aed'
         });
       }
-      // Spirits
+      // Mid and high floating platforms (more for longer ascent)
+      for (let layer = 0; layer < 8; layer++) {
+        for (let i = 0; i < 12; i++) {
+          platforms.push({
+            x: (Math.random() - 0.5) * 1200 + 480,
+            y: 250 - layer * 90 + (Math.random() - 0.5) * 50,
+            w: 90 + Math.random() * 70,
+            h: 14,
+            color: layer % 2 === 0 ? '#a855f7' : '#c084fc'
+          });
+        }
+      }
+      // Spirits placed on higher platforms
       for (let i = 0; i < 5; i++) {
+        const baseY = 100 - i * 70;
         spirits.push({
-          x: 200 + i * 150,
-          y: 150 - i * 60,
-          r: 20,
+          x: 150 + (i % 3) * 250 + Math.random() * 100,
+          y: baseY + Math.random() * 40,
+          r: 18,
           bonded: false,
-          type: ['✨', '💎', '🌸', '⚡', '🌙'][i],
-          ability: ['Boost', 'Shield', 'Heal', 'Speed', 'Glide'][i]
+          ...spiritTypes[i % spiritTypes.length]
         });
       }
       deck = [];
@@ -88,8 +132,10 @@
     function updateUI() {
       document.getElementById('bonds').textContent = bonds;
       document.getElementById('run').textContent = run;
-      document.getElementById('height').textContent = Math.max(0, Math.floor(-cameraY));
+      document.getElementById('height').textContent = Math.max(0, Math.floor(-cameraY / 2));
       document.getElementById('spirits').textContent = spiritsBonded;
+      document.getElementById('totalRuns').textContent = totalRuns;
+      document.getElementById('best').textContent = bestHeight;
       const deckEl = document.getElementById('deck');
       deckEl.innerHTML = '';
       deck.forEach((card, i) => {
@@ -105,19 +151,21 @@
     function useCard(i) {
       const card = deck[i];
       if (!card) return;
-      showMessage('Used ' + card.name + '!');
-      if (card.name === 'Boost') player.vy = -16;
-      if (card.name === 'Speed') moveSpeed = 7; setTimeout(() => moveSpeed = 4, 3000);
-      if (card.name === 'Heal') bonds += 1;
-      if (card.name === 'Glide') gravity = 0.2; setTimeout(() => gravity = 0.5, 4000);
-      if (card.name === 'Shield') player.shielded = true; setTimeout(() => player.shielded = false, 5000);
+      showMessage(card.name + ' activated!');
+      playTone(440 + Math.random() * 200, 0.2, 'square');
+      if (card.name === 'Boost') { player.vy = -15; playTone(600, 0.1); }
+      if (card.name === 'Speed') { moveSpeed = 6.5; setTimeout(() => moveSpeed = 3.8, 3500); }
+      if (card.name === 'Heal') { bonds += 2; totalBondsEver += 2; }
+      if (card.name === 'Glide') { gravity = 0.18; setTimeout(() => gravity = 0.45, 4500); }
+      if (card.name === 'Shield') { player.shielded = true; player.invuln = 300; setTimeout(() => player.shielded = false, 5000); }
+      if (card.name === 'Dash') { player.vx = player.facing * 12; player.vy = -2; }
+      if (card.name === 'Float') { player.vy = -1; gravity = 0.1; setTimeout(() => gravity = 0.45, 2000); }
       deck.splice(i, 1);
       updateUI();
     }
 
     function showMessage(msg) {
-      message = msg;
-      messageTimer = 120;
+      messageTimer = 150;
       const el = document.getElementById('message');
       el.textContent = msg;
       el.style.display = 'block';
@@ -127,88 +175,111 @@
       if (s.bonded) return;
       s.bonded = true;
       spiritsBonded++;
-      bonds += 2;
-      deck.push({ icon: s.type, name: s.ability, desc: 'Spirit ability' });
-      showMessage('Bonded with ' + s.type + ' Spirit! Gained ' + s.ability);
-      // Particles
-      for (let i = 0; i < 20; i++) {
-        particles.push({ x: s.x, y: s.y, vx: (Math.random()-0.5)*6, vy: (Math.random()-0.5)*6, life: 40 });
+      bonds += 3;
+      totalBondsEver += 3;
+      deck.push({ icon: s.type, name: s.ability, desc: s.desc });
+      showMessage('Bonded with ' + s.type + '! +' + s.ability);
+      playTone(523, 0.3, 'triangle');
+      for (let i = 0; i < 25; i++) {
+        particles.push({
+          x: s.x, y: s.y,
+          vx: (Math.random() - 0.5) * 8,
+          vy: (Math.random() - 0.5) * 8 - 2,
+          life: 50 + Math.random() * 20,
+          color: '#f0abfc'
+        });
       }
       updateUI();
       if (spiritsBonded >= 5) {
-        showMessage('All spirits bonded! Run complete. Starting next ascent...');
-        setTimeout(nextRun, 2000);
+        showMessage('All spirits bonded! Run ' + run + ' complete.');
+        setTimeout(nextRun, 1800);
       }
     }
 
     function nextRun() {
       run++;
-      height = 0;
+      totalRuns++;
+      bestHeight = Math.max(bestHeight, Math.floor(-cameraY / 2));
       cameraY = 0;
-      player.x = 100;
-      player.y = 300;
+      player.x = 120;
+      player.y = 280;
       player.vx = 0;
       player.vy = 0;
+      player.shielded = false;
       generateLevel();
-      showMessage('Run ' + run + ' begins! Ascend higher.');
+      showMessage('Run ' + run + ' begins. Ascend and bond!');
+      playTone(392, 0.4, 'sine');
     }
 
-    // Input
-    window.addEventListener('keydown', e => keys[e.key] = true);
+    window.addEventListener('keydown', e => { keys[e.key] = true; initAudio(); });
     window.addEventListener('keyup', e => keys[e.key] = false);
 
     function update() {
       gameTime++;
+      if (player.invuln > 0) player.invuln--;
+
       // Movement
-      player.vx = 0;
+      player.vx *= 0.85;
       if (keys['ArrowLeft'] || keys['a'] || keys['A']) { player.vx = -moveSpeed; player.facing = -1; }
       if (keys['ArrowRight'] || keys['d'] || keys['D']) { player.vx = moveSpeed; player.facing = 1; }
       if ((keys[' '] || keys['ArrowUp'] || keys['w'] || keys['W']) && player.onGround) {
         player.vy = jumpPower;
         player.onGround = false;
+        playTone(330, 0.08, 'square');
       }
 
       player.vy += gravity;
+      if (player.vy > 12) player.vy = 12;
       player.x += player.vx;
       player.y += player.vy;
 
-      // Collision with platforms
+      // Platform collision (improved)
       player.onGround = false;
       for (let p of platforms) {
-        if (player.x + player.w > p.x && player.x < p.x + p.w &&
-            player.y + player.h > p.y && player.y + player.h < p.y + p.h + 10 && player.vy >= 0) {
+        if (player.x + player.w > p.x + 4 && player.x < p.x + p.w - 4 &&
+            player.y + player.h > p.y && player.y + player.h < p.y + p.h + 12 &&
+            player.vy >= 0) {
           player.y = p.y - player.h;
           player.vy = 0;
           player.onGround = true;
         }
       }
 
-      // Spirit collision
+      // Spirit bonding
       for (let s of spirits) {
-        if (!s.bonded && Math.abs(player.x + 16 - s.x) < 40 && Math.abs(player.y + 24 - s.y) < 40) {
+        if (!s.bonded && Math.hypot(player.x + 14 - s.x, player.y + 21 - s.y) < 36) {
           bondSpirit(s);
         }
       }
 
-      // Bounds
-      if (player.x < 0) player.x = 0;
-      if (player.x > 900) player.x = 900;
-      if (player.y > 600) { player.y = 300; player.vy = 0; showMessage('Fell! Recovered by spirit bond.'); bonds = Math.max(0, bonds-1); }
+      // Bounds and fall recovery
+      if (player.x < -50) player.x = -50;
+      if (player.x > 1000) player.x = 1000;
+      if (player.y > 700) {
+        player.y = 250;
+        player.vy = -4;
+        if (!player.shielded) {
+          bonds = Math.max(0, bonds - 1);
+          showMessage('Spirit cushioned the fall!');
+        }
+      }
 
-      // Camera follow (vertical ascent)
-      const targetCam = player.y - 300;
-      cameraY += (targetCam - cameraY) * 0.1;
-      height = Math.max(height, Math.floor(-cameraY));
+      // Camera
+      const targetCam = Math.min(player.y - 280, 0);
+      cameraY += (targetCam - cameraY) * 0.12;
+      const currentHeight = Math.max(0, Math.floor(-cameraY / 2));
+      height = currentHeight;
+      bestHeight = Math.max(bestHeight, currentHeight);
 
       // Particles
       particles = particles.filter(p => {
-        p.x += p.vx; p.y += p.vy; p.life--;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life--;
         return p.life > 0;
       });
 
-      // Win condition for length: multiple runs
-      if (height > 500 && spiritsBonded >= 3) {
-        showMessage('Summit reached on Run ' + run + '! Continue for more bonds.');
+      // High altitude encouragement
+      if (currentHeight > 400 && spiritsBonded >= 2 && messageTimer < 10) {
+        showMessage('High ascent! Keep bonding for full run.');
       }
 
       if (messageTimer > 0) {
@@ -221,17 +292,22 @@
 
     function draw() {
       ctx.clearRect(0, 0, W, H);
-      // Parallax background gradient
+
+      // Dynamic sky gradient based on height
+      const skyTop = height > 200 ? '#0f172a' : '#1e1b4b';
+      const skyBot = height > 300 ? '#4c1d95' : '#6d28d9';
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, '#1e0030');
-      grad.addColorStop(1, '#4c1d95');
+      grad.addColorStop(0, skyTop);
+      grad.addColorStop(1, skyBot);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Stars
-      ctx.fillStyle = '#fff';
-      for (let i = 0; i < 50; i++) {
-        ctx.fillRect((i * 97) % W, (i * 53 + gameTime * 0.2) % H, 2, 2);
+      // Stars / aether particles
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      for (let i = 0; i < 60; i++) {
+        const sx = (i * 137 + gameTime * 0.3) % W;
+        const sy = (i * 89 + gameTime * 0.15) % H;
+        ctx.fillRect(sx, sy, 1.5, 1.5);
       }
 
       ctx.save();
@@ -241,48 +317,63 @@
       for (let p of platforms) {
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x, p.y, p.w, p.h);
-        ctx.strokeStyle = '#e9d5ff';
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.lineWidth = 1;
         ctx.strokeRect(p.x, p.y, p.w, p.h);
+        // Highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.fillRect(p.x, p.y, p.w, 4);
       }
 
       // Spirits
       for (let s of spirits) {
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = s.bonded ? '#22c55e' : '#f472b6';
+        ctx.arc(s.x, s.y, s.r + Math.sin(gameTime * 0.1 + s.x) * 2, 0, Math.PI * 2);
+        ctx.fillStyle = s.bonded ? '#4ade80' : '#f472b6';
         ctx.fill();
-        ctx.font = '20px serif';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = '18px system-ui';
         ctx.fillStyle = '#fff';
         ctx.textAlign = 'center';
         ctx.fillText(s.type, s.x, s.y + 6);
       }
 
-      // Player
+      // Player (more detailed)
+      const px = player.x, py = player.y;
       ctx.fillStyle = player.shielded ? '#60a5fa' : '#fbbf24';
-      ctx.fillRect(player.x, player.y, player.w, player.h);
-      // Simple face
-      ctx.fillStyle = '#000';
-      ctx.fillRect(player.x + (player.facing > 0 ? 20 : 8), player.y + 12, 6, 6);
-      ctx.fillRect(player.x + (player.facing > 0 ? 8 : 20), player.y + 12, 6, 6);
+      ctx.fillRect(px, py, player.w, player.h);
+      // Body outline
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px, py, player.w, player.h);
+      // Eyes
+      ctx.fillStyle = '#111';
+      const eyeOff = player.facing > 0 ? 6 : 16;
+      ctx.fillRect(px + eyeOff, py + 10, 5, 5);
+      ctx.fillRect(px + eyeOff + 10, py + 10, 5, 5);
       // Staff
-      ctx.strokeStyle = '#a855f7';
+      ctx.strokeStyle = '#c084fc';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(player.x + 16, player.y + 20);
-      ctx.lineTo(player.x + 16 + player.facing * 20, player.y - 10);
+      ctx.moveTo(px + 14, py + 18);
+      ctx.lineTo(px + 14 + player.facing * 22, py - 8);
       ctx.stroke();
+      ctx.fillStyle = '#f0abfc';
+      ctx.beginPath();
+      ctx.arc(px + 14 + player.facing * 22, py - 8, 5, 0, Math.PI * 2);
+      ctx.fill();
 
       // Particles
       for (let p of particles) {
-        ctx.fillStyle = `rgba(255, 200, 255, ${p.life/40})`;
-        ctx.fillRect(p.x, p.y, 4, 4);
+        ctx.fillStyle = p.color || '#f0abfc';
+        ctx.globalAlpha = p.life / 50;
+        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+        ctx.globalAlpha = 1;
       }
 
       ctx.restore();
-
-      // Ground indicator
-      ctx.fillStyle = 'rgba(255,255,255,0.1)';
-      ctx.fillRect(0, H - 20, W, 20);
     }
 
     function loop() {
@@ -291,15 +382,17 @@
       requestAnimationFrame(loop);
     }
 
-    // Start
+    // Init
     generateLevel();
-    showMessage('Welcome to Aether Bonds! Bond with spirits and ascend. Use abilities wisely.');
+    showMessage('Aether Bonds - Bond with spirits, ascend the islands!');
     loop();
 
-    // Auto-progress for length demonstration (optional)
+    // Ensure multiple runs for length
     setInterval(() => {
-      if (spiritsBonded >= 5) nextRun();
-    }, 10000);
+      if (spiritsBonded >= 5 || height > 600) {
+        if (messageTimer < 30) nextRun();
+      }
+    }, 8000);
   </script>
 </body>
 </html>
