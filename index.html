@@ -412,6 +412,7 @@
 
     // ART PLACEHOLDERS: Replace drawPixelChar / drawSpirit with sprite sheet draws
     // when AI-generated assets are ready. Current procedural versions are trailer-safe.
+    function drawPixelChar(x, y, facing, shielded) {
       const s = 2;
       const pal = shielded ? ['#60a5fa', '#3b82f6'] : ['#fbbf24', '#f59e0b'];
       ctx.fillStyle = pal[0];
