@@ -18,9 +18,9 @@ Joyful, non-violent ascent through floating aether islands. Bond with crystallin
 - Title screen + end-of-run summary screen (stats, Next Run button).
 - Hold Space to bond with progress ring.
 - Screen shake on bond/jump/abilities, coyote time for forgiving jumps.
-- Ambient drone + richer procedural SFX.
-- Jump particles and stronger bonding juice (trailer-friendly visual feedback).
-- Polished title screen.
+- **Nova** ability: massive upward burst + yellow particle explosion (trailer highlight).
+- Richer end-of-run summary with full stats.
+- Art placeholder comments for swapping procedural draws with AI sprites.
 - Deck abilities with juice, particles, Web Audio, fall recovery.
 - Multiple runs with clear start/finish for 15+ min play.
 - Single self-contained HTML file, ready for further art/sound polish or trailer.
