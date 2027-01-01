@@ -14,13 +14,14 @@ Joyful, non-violent ascent through floating aether islands. Bond with crystallin
 4. Ascend (camera follows) or bond all 5 spirits → run complete → next run with higher potential.
 5. Meta: Best height, total bonds tracked.
 
-## Current Features (v2)
-- Procedural multi-layer platforms.
-- 5 spirits per run with abilities.
-- Deck system with click-to-use.
-- Web Audio simple tones.
-- Fall recovery, camera, particles, UI.
-- Auto next-run for length demonstration.
+## Current Features (v3 - Jan 1)
+- Title screen with Start button / Enter to begin.
+- **Hold Space near spirit to bond** (progress ring + prompt) instead of instant touch.
+- Multi-layer procedural platforms (dense enough for longer runs).
+- 5 spirits per run with 8 possible ability types.
+- Deck system with click-to-use + Web Audio chords/tones.
+- Auto next-run, height tracking, particles, fall recovery.
+- Self-contained single HTML file.
 
 ## To Reach Full Jam Quality
 - **Art**: Replace procedural with AI sprites (character, spirits, platforms, backgrounds). See generated concepts in conversation history.
