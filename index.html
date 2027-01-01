@@ -54,9 +54,19 @@
     </div>
   </div>
   <script>
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    const W = 960, H = 540;
+    const imgChar = new Image();
+    const imgSpirit = new Image();
+    const imgIsland = new Image();
+    const imgBg = new Image();
+    imgChar.src = 'assets/character.jpg';
+    imgSpirit.src = 'assets/spirit.jpg';
+    imgIsland.src = 'assets/island.jpg';
+    imgBg.src = 'assets/background.jpg';
+    let assetsReady = false;
+    function checkAssets() {
+      if (imgChar.complete && imgSpirit.complete && imgIsland.complete && imgBg.complete) assetsReady = true;
+    }
+    imgChar.onload = imgSpirit.onload = imgIsland.onload = imgBg.onload = checkAssets;
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx;
@@ -476,102 +486,45 @@
     // ART PLACEHOLDERS: Replace drawPixelChar / drawSpirit with sprite sheet draws
     // when AI-generated assets are ready. Current procedural versions are trailer-safe.
     function drawPixelChar(x, y, facing, shielded) {
+      if (imgChar.complete && imgChar.naturalWidth) {
+        ctx.save();
+        ctx.translate(x + 14, y + 42);
+        ctx.scale(player.scaleX * (facing < 0 ? -1 : 1), player.scaleY);
+        ctx.drawImage(imgChar, -28, -56, 56, 70);
+        ctx.restore();
+        return;
+      }
+      // fallback procedural
       ctx.save();
       ctx.translate(x + 14, y + 42);
       ctx.scale(player.scaleX, player.scaleY);
-      ctx.translate(-14, -42);
-
-      // Soft glow
-      const glow = ctx.createRadialGradient(14, 20, 4, 14, 20, 28);
-      glow.addColorStop(0, shielded ? 'rgba(96,165,250,0.4)' : 'rgba(251,191,36,0.35)');
-      glow.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(14, 20, 28, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Body (rounded torso)
       ctx.fillStyle = shielded ? '#3b82f6' : '#f59e0b';
-      ctx.beginPath();
-      ctx.roundRect(8, 16, 12, 22, 6);
-      ctx.fill();
-
-      // Head
-      ctx.fillStyle = shielded ? '#60a5fa' : '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(14, 10, 7, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Hair / cap
-      ctx.fillStyle = '#1f2937';
-      ctx.beginPath();
-      ctx.ellipse(14, 7, 8, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Eye
-      ctx.fillStyle = '#111';
-      ctx.beginPath();
-      ctx.arc(facing > 0 ? 16 : 12, 10, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Staff / trail
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(14, 22);
-      ctx.lineTo(14 + facing * 18, 2);
-      ctx.stroke();
-      ctx.fillStyle = '#f5d0fe';
-      ctx.beginPath();
-      ctx.arc(14 + facing * 18, 2, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.fillRect(-8, -26, 16, 26);
       ctx.restore();
     }
 
     function drawSpirit(s) {
-      const pulse = Math.sin(gameTime * 0.15 + s.x * 0.02) * 2;
-      let baseColor = s.bonded ? '#4ade80' : (bondingSpirit === s ? '#facc15' : '#f472b6');
-      if (!s.bonded && bondingSpirit !== s) {
-        if (s.ability === 'Nova') baseColor = '#fef08a';
-        else if (s.ability === 'Boost') baseColor = '#67e8f9';
-        else if (s.ability === 'Shield') baseColor = '#60a5fa';
-        else if (s.ability === 'Dash') baseColor = '#fb7185';
+      if (imgSpirit.complete && imgSpirit.naturalWidth) {
+        const size = s.r * 2.4;
+        ctx.save();
+        if (s.bonded) ctx.globalAlpha = 0.6;
+        ctx.drawImage(imgSpirit, s.x - size/2, s.y - size/2, size, size);
+        ctx.restore();
+        if (bondingSpirit === s && bondHold > 0) {
+          const progress = bondHold / BOND_TIME;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, size/2 + 6, -Math.PI/2, -Math.PI/2 + progress * Math.PI * 2);
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+        return;
       }
+      // fallback
       ctx.beginPath();
-      const sides = 5 + (Math.floor(s.x) % 3);
-      for (let i = 0; i < sides; i++) {
-        const ang = (i / sides) * Math.PI * 2 + gameTime * 0.01;
-        const r = s.r + pulse + (i % 2) * 3;
-        ctx.lineTo(s.x + Math.cos(ang) * r, s.y + Math.sin(ang) * r);
-      }
-      ctx.closePath();
-      ctx.fillStyle = baseColor;
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = s.bonded ? '#4ade80' : '#f472b6';
       ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r * 0.35, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fill();
-      ctx.font = '14px system-ui';
-      ctx.fillStyle = '#fff';
-      ctx.textAlign = 'center';
-      ctx.fillText(s.type, s.x, s.y + 4);
-      if (bondingSpirit === s && bondHold > 0) {
-        const progress = bondHold / BOND_TIME;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r + 12, -Math.PI/2, -Math.PI/2 + progress * Math.PI * 2);
-        ctx.strokeStyle = progress > 0.85 ? '#fef08a' : '#facc15';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r * (0.6 + progress * 0.4), 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(254,240,138,' + (0.2 + progress * 0.4) + ')';
-        ctx.fill();
-      }
     }
 
     function draw() {
@@ -581,32 +534,15 @@
       }
       ctx.clearRect(-10, -10, W + 20, H + 20);
 
-      const skyTop = height > 300 ? '#050814' : '#0f172a';
-      const skyMid = height > 400 ? '#1e1b4b' : '#312e81';
-      const skyBot = height > 400 ? '#6d28d9' : '#7c3aed';
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, skyTop);
-      grad.addColorStop(0.55, skyMid);
-      grad.addColorStop(1, skyBot);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Distant soft clouds / motes
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      for (let i = 0; i < 6; i++) {
-        const cx = (i * 180 + gameTime * 0.15) % (W + 200) - 100;
-        const cy = 80 + (i % 3) * 90;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, 80 + i * 10, 28, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      for (let i = 0; i < 100; i++) {
-        const sx = (i * 97 + gameTime * 0.25) % W;
-        const sy = (i * 53 + gameTime * 0.12) % H;
-        const sz = (i % 5 === 0) ? 2.2 : 1.2;
-        ctx.fillRect(sx, sy, sz, sz);
+      // Background
+      if (imgBg.complete && imgBg.naturalWidth) {
+        ctx.drawImage(imgBg, 0, 0, W, H);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#050814');
+        grad.addColorStop(1, '#7c3aed');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
       }
 
       if (!gameStarted) { ctx.restore(); return; }
@@ -615,29 +551,12 @@
       ctx.translate(0, -cameraY);
 
       for (let p of platforms) {
-        // Soft underside glow
-        ctx.fillStyle = 'rgba(168,85,247,0.15)';
-        ctx.beginPath();
-        ctx.ellipse(p.x + p.w/2, p.y + p.h + 6, p.w * 0.4, 8, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Island body (rounded)
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.roundRect(p.x, p.y, p.w, p.h, 8);
-        ctx.fill();
-
-        // Grass / top highlight
-        ctx.fillStyle = 'rgba(255,255,255,0.4)';
-        ctx.beginPath();
-        ctx.roundRect(p.x + 4, p.y, p.w - 8, 5, 4);
-        ctx.fill();
-
-        // Small floating rocks under some islands
-        if (p.type === 'island' && Math.floor(p.x) % 3 === 0) {
-          ctx.fillStyle = 'rgba(196,132,252,0.5)';
+        if (imgIsland.complete && imgIsland.naturalWidth) {
+          ctx.drawImage(imgIsland, p.x - 10, p.y - 12, p.w + 20, p.h + 24);
+        } else {
+          ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.ellipse(p.x + p.w * 0.3, p.y + p.h + 14, 8, 5, 0, 0, Math.PI * 2);
+          ctx.roundRect(p.x, p.y, p.w, p.h, 8);
           ctx.fill();
         }
       }
