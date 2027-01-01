@@ -1,83 +1,34 @@
-# Aether Bonds — Handoff for Next Agent
+# Aether Bonds — Handoff
 
-**Repo:** https://github.com/rhyovar/aether-bonds  
-**Play:** Open `index.html` (assets are now base64-embedded so they load from file://).  
-**Latest commit:** Check `git log --oneline`.
+**Repo:** rhyovar/aether-bonds (private) · **Play:** open `index.html` · **Tests:** `npm install && npm test`
 
-## Original Vision (from start of jam)
-A joyful, non-violent platformer/roguelike set on floating aether islands.  
-Player bonds with crystalline spirits (hold near them), gains ability cards, uses cards to ascend higher.  
-Mario-like movement feel. Multiple short runs for 15+ minutes of play.  
-Visual target was the early generated concept art: colorful anime-style floating islands, soft spirits, dreamy purple sky, expressive character with staff.
+## State (Jan 1, 2027, v0.5)
+The single-file canvas prototype was rebuilt around the same loop and art, following the previous handoff's list:
 
-## What Exists Right Now
-- Single-file HTML5 Canvas game (`index.html`, ~2.2 MB because images are base64-embedded).
-- Title screen, end-of-run summary, multi-run structure.
-- Movement: coyote time, jump buffer, variable jump height, squash & stretch, particles, screen shake, hitstop on bond.
-- Bonding: hold Space near a spirit → progress ring → gain card.
-- Cards: Boost, Shield, Heal, Speed, Glide, Dash, Float, Bounce, Nova.
-- Generated assets embedded:
-  - Character (anime adventurer with staff)
-  - Spirit (crystalline flower)
-  - Island platform
-  - Background sky
-- Procedural island clusters (better than pure random, still simple).
-- Web Audio procedural SFX + ambient drone.
-- `assets/` folder still has the original JPGs if you want to re-process them.
-- Older snapshots: `index_v1.html`, `index_v4.html`.
+| Previous gap | Now |
+|---|---|
+| Static JPGs pasted on | Backgrounds removed; character cut into a 4-part rig with 7 animated poses; 8 spirit colours; islands drawn with a seamless 3-slice in 3 tints; parallax sky layers |
+| Bonding was a hold timer | Attunement rhythm mini-game (see GDD.md) with juice and a no-fail retry |
+| Simple random clusters | 18 handcrafted chunks in 5 tiers + sanctuary/summit, stacked per run; every chunk checked climbable by simulated jumps |
+| No real structure | 5 authored runs (~15 min) + endless Free Ascent, saved spirit codex, lanterns as checkpoints |
+| Messy one-file code | `src/js/` modules built into one `index.html` by `tools/build.py`; fixed 60 Hz timestep (the old loop ran faster on 120/144 Hz screens) |
+| File size 2.2 MB | 0.7 MB (WebP sprites) |
 
-## Known Problems
-- Visuals still look like a prototype even with the images. The images are static JPGs drawn at fixed sizes; no animation frames, no proper integration/lighting, limited variety.
-- Level design is functional but not interesting (simple ascending clusters).
-- Bonding is just a hold timer — not a satisfying minigame.
-- No real animation, no parallax layers, no proper UI polish.
-- Previous bugs (missing `shake` declaration, broken function headers) have been fixed, but the code has grown messy from rapid iteration.
-- Opening via `file://` works now only because images are base64. Relative paths in `assets/` will still fail in some browsers if you switch back.
+Also: asset gallery + walkable Playground (G on title / `#gallery`), gamepad support, pause, mute, tutorial hints for first-time players.
 
-## What “Winning Quality” Actually Needs
-1. **Art direction match**  
-   - Multiple animation frames for the character (idle, run, jump, bond).  
-   - Several distinct spirit designs.  
-   - Better island tiles or layered backgrounds that feel like the original concept art.  
-   - Proper scaling, glow, and layering so the images don’t look pasted on.
+## Layout
+- `src/js/core.js` constants/helpers · `data.js` spirits, runs, chunks · `player.js` physics · `world.js` run building and world step · `bond.js` attunement · `cards.js` · `assets.js` · `audio.js` · `input.js` · `fx.js` particles + event→effect bridge · `render.js` world drawing · `hud.js` · `scenes.js` title/summary/save/hints · `gallery.js` · `main.js` loop.
+- The simulation (`core, data, player, world, bond, cards`) has no DOM dependencies and is deterministic for a seed, so tests drive it directly.
+- `tools/process_art.py` regenerates `art/` from `assets/` (numpy + Pillow). `tools/build.py` writes `index.html`.
+- `tests/run.js` — 23 tests; `tests/reach.js` — jump planner; `tests/bot.js` — autopilot; `tests/shoot.js` — headless screenshots with @napi-rs/canvas.
 
-2. **Game feel**  
-   - Already has coyote, buffer, squash/stretch, particles, shake. Tune values and add more landing/jump dust if needed.
+## Not yet checked
+- Nobody has played it in a real browser yet: the build was verified headlessly (Node + Skia canvas), so audio, input feel, performance and fonts on real machines still need a human pass. Fonts are system fonts (Trebuchet MS / Segoe UI / system-ui), so text will look slightly different per OS.
+- Difficulty and the "15+ minutes" estimate come from the autopilot (run 1 in ~40 s, run 2 in ~52 s) scaled for a human; tune after playtesting.
+- Moving platforms are not covered by the autopilot (their chunks are checked for reachability with sampled positions only).
 
-3. **Bonding mechanic**  
-   - Turn the hold into a short, readable timing or rhythm interaction so it feels skillful and juicy.
-
-4. **Level design**  
-   - Designed island sequences with clear paths, optional routes, and moments that look good in a 30-second trailer.
-
-5. **Trailer readiness**  
-   - The first 5–10 seconds must show clear, juicy action (move → bond with big feedback → use card → ascend).  
-   - Visuals must read on mute.
-
-6. **Submission**  
-   - Keep it single HTML or easy to host (itch.io / GitHub Pages).  
-   - AI disclosure is required for the jam.
-
-## Recommended Next Steps for the Next Agent
-1. Pull the repo and open `index.html` (or serve it with `python -m http.server` if anything fails).
-2. Decide: keep improving this canvas version, or rebuild the same loop in a better framework (Godot, Phaser, etc.) using the existing assets as reference.
-3. Generate or source proper sprite sheets (character frames, spirit variants, island tiles).
-4. Replace the static `drawImage` calls with animated / better-composited versions.
-5. Redesign 2–3 handcrafted level sections that look good and play well.
-6. Polish the bonding interaction and card feedback so a 30s clip is compelling.
-7. Update `GDD.md` and this file as you go. Commit often.
-
-## Key Files
-- `index.html` — entire game (logic + embedded images).
-- `assets/` — original generated JPGs.
-- `GDD.md` — design notes (somewhat outdated; trust the code more).
-- `README.md` — short status.
-- `index_v1.html` / `index_v4.html` — earlier versions.
-
-## Constraints
-- Must remain easy to submit (preferably still a single HTML or simple static site).
-- Non-violent, joyful tone.
-- 15+ minutes of content via multiple runs.
-- AI disclosure required.
-
-Start by making the existing assets actually look good in motion, then expand content. The core loop is already there; the gap is presentation and feel.
+## Next steps
+1. Playtest in Chrome/Firefox/Safari; tune `AB.PHYS`, attunement windows (`AB.BOND_WINDOW`) and chunk layouts.
+2. Record the 30 s trailer: run 1 start (bond Zephyr → Updraft), a Rosewind spring chain, a Radiant bond, Nova at the Aether Crown.
+3. More art if available: dedicated run/jump frames and unique spirit designs would replace the rig and colour variants.
+4. Submission: upload `index.html` to itch.io as an HTML game; include the AI disclosure from README.md.

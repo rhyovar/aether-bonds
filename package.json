@@ -1,0 +1,15 @@
+{
+  "name": "aether-bonds",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Aether Bonds — a joyful, non-violent rhythm-bonding platformer (single-file HTML5 canvas).",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "art": "python3 tools/process_art.py",
+    "test": "python3 tools/build.py && node tests/run.js",
+    "shots": "node tests/shoot.js shots suite"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1"
+  }
+}

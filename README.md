@@ -1,49 +1,33 @@
 # Aether Bonds
 
-Playable prototype for the Asmongold AI Game Jam 2027.
+A joyful, non-violent platformer for the Asmongold AI Game Jam 2027. Climb floating aether islands, befriend crystal spirits with a short rhythm "attunement", and ride the movement cards they give you to the summit beacon.
 
-**Open `index.html`** (images are base64-embedded).
+**Play:** open `index.html` in any modern browser. It is one self-contained file (about 0.7 MB): art, code and audio are all inside, and it works straight from disk or on itch.io / GitHub Pages.
 
-See **HANDOFF.md** for the full state, original vision, known problems, and what the next agent should do.
+## How to play
+- **Move:** Arrow keys or A/D. **Jump:** Space (also W, Z or Up). Hold for height; Down + Jump drops through a platform.
+- **Attune:** walk up to a spirit and press **E** (or X). Rings close in on the beat: press E or Space as each ring meets the circle. One slip is forgiven; all perfect = a **Radiant** bond and a 2-use card. Missing more just makes the spirit sing again, so there is no failure.
+- **Cards:** 1–5 (or click; Q uses the first). Updraft, Twin Leap, Glide, Crystal Step, Dash, Bloom, Hover and Nova.
+- **Motes:** gather them for score; 15 fill your Resonance ring and give a free card.
+- **Falling** just carries you back to the last lantern you lit.
+- Gamepad works too (A jump, X attune, B cancel, Y/RB/LB cards). P or Esc pauses, M mutes.
 
-**Live playable prototype**: https://raw.githubusercontent.com/rhyovar/aether-bonds/main/index.html (save as .html and open, or host)
+Five authored runs (Lilac Shallows → The Aether Crown) take roughly 15 minutes, then Free Ascent builds new towers forever. Progress and befriended spirits are saved in the browser.
 
-Non-violent anime-style roguelike platformer / deckbuilder for Asmongold’s AI Game Jam 2027.
+Press **G** on the title screen (or open `index.html#gallery`) for the asset gallery: character rig poses, all spirits, world pieces, cards, every level chunk, and a walkable Playground with one of everything.
 
-## Current Status (Jan 1, 2027 - Day 1, v4)
-- Polished playable prototype in single HTML file.
-- Title screen, hold-to-bond with progress, end-of-run summary, screen shake, coyote time, dense levels, abilities with juice.
-- Multiple runs provide clear 15+ minutes of gameplay with start and finish.
-- Ready for art integration, additional content, trailer recording, and itch.io/Spawn submission.
+## Developing
+- `src/js/*.js` — game code (plain scripts, load order in `src/order.json`).
+- `src/index.html` — page template.
+- `assets/` — the original generated concept art (JPG).
+- `art/` — game sprites made from it by `tools/process_art.py` (background removal, character rig cut-outs, spirit colour variants, island slices).
+- `python3 tools/build.py` — inlines code + sprites into `index.html`.
+- `npm install && npm test` — builds, then runs the Node test suite (physics, level reachability with simulated jumps, attunement, cards, an autopilot that climbs whole runs, and headless rendering of every scene). `npm run shots` saves screenshots to `shots/`.
 
-## Concept
-Ascend floating aether islands by bonding with crystalline spirits instead of fighting. Joyful Mario-like movement, collect spirit cards for abilities, complete runs by bonding spirits or reaching high altitudes. Multiple runs provide 15+ minutes of gameplay.
+See **HANDOFF.md** for the state of the project and next steps, and **GDD.md** for the design.
 
-## How to Play
-- Open `index.html` in any modern browser (or host on itch.io / Spawn / GitHub Pages).
-- WASD / Arrows to move, Space to jump.
-- Touch glowing spirits to bond with them and add their ability card to your deck.
-- Click cards to use abilities (Boost, Speed, Heal, Glide, Shield, Dash, Float).
-- Complete a run by bonding all 5 spirits or ascending high. Next run starts automatically for more playtime.
-- Goal: Maximize bonds and height across runs.
-
-## Tech
-Pure HTML5 Canvas + Vanilla JS. No dependencies. AI-generated concept art used for inspiration; current build uses procedural rendering for immediate playability. Web Audio for SFX.
-
-## AI Disclosure (for jam submission)
-- Game design and code scaffolding assisted by Grok / AI tools.
-- Concept art generated via AI image models.
-- All game-specific work started on/after January 1, 2027.
-
-## Next Steps for Continuation
-See GDD.md for full plan.
-- Replace procedural graphics with generated sprite sheets and backgrounds.
-- Add short bonding minigame (timing/rhythm).
-- More spirit types, meta progression, juice, title screen.
-- Record 60s trailer with 30s continuous gameplay.
-- Package for itch.io ZIP (single HTML + assets folder).
-
-## Controls & Win
-Reach high altitude + bond spirits. Multiple runs ensure length.
-
-Created for rapid jam iteration. Commit history tracks major steps for seamless agent handoff.
+## AI disclosure (jam requirement)
+All game-specific work started on or after January 1, 2027.
+- Concept art (character, spirit, island, sky) generated with AI image models.
+- The first prototype's design and code were made with Grok.
+- The current version's code, sprite processing, level design, audio synthesis and tests were written with Claude (Anthropic), working from the art above.

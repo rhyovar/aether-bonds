@@ -1,0 +1,89 @@
+{
+ "character": {
+  "legL": {
+   "img": "char_legL",
+   "x": -36.0,
+   "y": -56.800000000000004,
+   "w": 35,
+   "h": 58,
+   "px": -8.8,
+   "py": -46.88
+  },
+  "legR": {
+   "img": "char_legR",
+   "x": 5.12,
+   "y": -56.800000000000004,
+   "w": 30,
+   "h": 56,
+   "px": 16.8,
+   "py": -46.88
+  },
+  "staff": {
+   "img": "char_staff",
+   "x": 24.8,
+   "y": -175.68,
+   "w": 55,
+   "h": 168,
+   "px": 28.48,
+   "py": -101.92
+  },
+  "body": {
+   "img": "char_body",
+   "x": -39.68,
+   "y": -179.20000000000002,
+   "w": 90,
+   "h": 183,
+   "px": 0.0,
+   "py": 0.0
+  },
+  "full": {
+   "img": "char_full",
+   "x": -63.488,
+   "y": -286.72,
+   "w": 191,
+   "h": 293
+  },
+  "scale": 0.16,
+  "staffTip": [
+   59.2,
+   -159.20000000000002
+  ]
+ },
+ "spirit": {
+  "variants": {
+   "updraft": "spirit_updraft",
+   "glide": "spirit_glide",
+   "dash": "spirit_dash",
+   "twin": "spirit_twin",
+   "bridge": "spirit_bridge",
+   "bloom": "spirit_bloom",
+   "hover": "spirit_hover",
+   "nova": "spirit_nova"
+  },
+  "w": 119,
+  "h": 150
+ },
+ "island": {
+  "tints": {
+   "lilac": "island_lilac",
+   "rose": "island_rose",
+   "dusk": "island_dusk"
+  },
+  "surface": 107.5,
+  "cuts": [
+   0,
+   159,
+   274,
+   436
+  ],
+  "w": 436,
+  "h": 390,
+  "far": "island_far",
+  "mid": "island_mid"
+ },
+ "background": {
+  "img": "background",
+  "w": 1280,
+  "h": 720
+ }
+}
