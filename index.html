@@ -479,7 +479,13 @@
 
     function drawSpirit(s) {
       const pulse = Math.sin(gameTime * 0.15 + s.x * 0.02) * 2;
-      const baseColor = s.bonded ? '#4ade80' : (bondingSpirit === s ? '#facc15' : '#f472b6');
+      let baseColor = s.bonded ? '#4ade80' : (bondingSpirit === s ? '#facc15' : '#f472b6');
+      if (!s.bonded && bondingSpirit !== s) {
+        if (s.ability === 'Nova') baseColor = '#fef08a';
+        else if (s.ability === 'Boost') baseColor = '#67e8f9';
+        else if (s.ability === 'Shield') baseColor = '#60a5fa';
+        else if (s.ability === 'Dash') baseColor = '#fb7185';
+      }
       ctx.beginPath();
       const sides = 5 + (Math.floor(s.x) % 3);
       for (let i = 0; i < sides; i++) {
@@ -495,7 +501,7 @@
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r * 0.35, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
       ctx.fill();
       ctx.font = '14px system-ui';
       ctx.fillStyle = '#fff';
@@ -508,7 +514,6 @@
         ctx.strokeStyle = progress > 0.85 ? '#fef08a' : '#facc15';
         ctx.lineWidth = 4;
         ctx.stroke();
-        // Inner pulse
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r * (0.6 + progress * 0.4), 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(254,240,138,' + (0.2 + progress * 0.4) + ')';
@@ -546,11 +551,16 @@
       for (let p of platforms) {
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x, p.y, p.w, p.h);
-        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        // Top highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(p.x, p.y, p.w, 4);
+        // Bottom edge
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(p.x, p.y + p.h - 3, p.w, 3);
+        // Soft side edges
+        ctx.strokeStyle = 'rgba(255,255,255,0.15)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(p.x, p.y, p.w, p.h);
-        ctx.fillStyle = 'rgba(255,255,255,0.2)';
-        ctx.fillRect(p.x, p.y, p.w, 3);
+        ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1);
       }
 
       for (let s of spirits) {
