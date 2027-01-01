@@ -37,9 +37,10 @@
     <div id="bond-prompt">Hold SPACE to bond!</div>
     <div id="title-screen">
       <h1>Aether Bonds</h1>
-      <p>Ascend floating islands by bonding with spirits</p>
-      <p>Non-violent • Joyful movement • Replayable runs</p>
-      <button id="start-btn">Start Ascent</button>
+      <p>Bond with spirits • Ascend the islands</p>
+      <p>Joyful movement • Non-violent runs • Replayable</p>
+      <p style="font-size:14px;opacity:0.8;">Hold Space near spirits to bond. Use cards for power.</p>
+      <button id="start-btn">Begin Ascent</button>
     </div>
     <div id="summary">
       <h2>Run Complete!</h2>
@@ -60,20 +61,35 @@
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx;
     function initAudio() { if (!audioCtx) audioCtx = new AudioCtx(); }
-    function playTone(freq, duration = 0.18, type = 'sine', vol = 0.12) {
+    function playTone(freq, duration = 0.18, type = 'sine', vol = 0.1) {
       initAudio();
       if (!audioCtx) return;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (type === 'sawtooth') osc.frequency.exponentialRampToValueAtTime(freq * 0.5, audioCtx.currentTime + duration);
       gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
       osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(); osc.stop(audioCtx.currentTime + duration);
+      osc.start(); osc.stop(audioCtx.currentTime + duration + 0.05);
     }
-    function playChord(freqs, duration = 0.25) {
-      freqs.forEach((f, i) => setTimeout(() => playTone(f, duration, 'triangle', 0.08), i * 40));
+    function playChord(freqs, duration = 0.3) {
+      freqs.forEach((f, i) => setTimeout(() => playTone(f, duration, 'triangle', 0.06), i * 50));
+    }
+    function startAmbient() {
+      if (ambientStarted) return;
+      ambientStarted = true;
+      initAudio();
+      if (!audioCtx) return;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc1.type = 'sine'; osc1.frequency.value = 110;
+      osc2.type = 'sine'; osc2.frequency.value = 165;
+      gain.gain.value = 0.03;
+      osc1.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+      osc1.start(); osc2.start();
     }
 
     let gameStarted = false;
@@ -99,7 +115,7 @@
     let totalBondsEver = 0;
     let bondingSpirit = null;
     let bondHold = 0;
-    let shake = 0;
+    let ambientStarted = false;
     const BOND_TIME = 35;
 
     const spiritTypes = [
@@ -207,13 +223,13 @@
       deck.push({ icon: s.type, name: s.ability, desc: s.desc });
       showMessage('Bonded with ' + s.type + '! +' + s.ability);
       playChord([523, 659, 784, 1046]);
-      shake = 8;
-      for (let i = 0; i < 35; i++) {
+      shake = 10;
+      for (let i = 0; i < 40; i++) {
         particles.push({
           x: s.x, y: s.y,
-          vx: (Math.random() - 0.5) * 10,
-          vy: (Math.random() - 0.5) * 10 - 4,
-          life: 60 + Math.random() * 30,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.5) * 12 - 5,
+          life: 70 + Math.random() * 30,
           color: '#f5d0fe'
         });
       }
@@ -254,6 +270,7 @@
       showingSummary = false;
       document.getElementById('title-screen').style.display = 'none';
       initAudio();
+      startAmbient();
       generateLevel();
       showMessage('Approach spirits and hold Space to bond!');
       playChord([440, 554, 659]);
@@ -288,6 +305,9 @@
         player.coyote = 0;
         playTone(350, 0.06, 'square');
         shake = 2;
+        for (let i = 0; i < 6; i++) {
+          particles.push({ x: player.x + 14, y: player.y + 40, vx: (Math.random()-0.5)*3, vy: 1 + Math.random()*2, life: 20, color: '#fbbf24' });
+        }
       }
 
       // Bonding
