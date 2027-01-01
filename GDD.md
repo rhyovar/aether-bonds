@@ -18,7 +18,7 @@ Joyful, non-violent ascent through floating aether islands. Bond with crystallin
 - Title screen + end-of-run summary screen (stats, Next Run button).
 - Hold Space to bond with progress ring.
 - Screen shake on bond/jump/abilities, coyote time for forgiving jumps.
-- **Game feel upgrades**: jump buffer (~8 frames), variable jump height (release early for short hop), squash & stretch on jump/land, stronger landing particles + shake.
+- Bonding hitstop (6 frames), stronger particle burst, thicker progress ring with color shift and inner pulse.
 - Deck abilities with juice, particles, Web Audio, fall recovery.
 - Multiple runs with clear start/finish for 15+ min play.
 - Single self-contained HTML file, ready for further art/sound polish or trailer.
