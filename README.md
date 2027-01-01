@@ -1,5 +1,11 @@
 # Aether Bonds
 
+Playable prototype for the Asmongold AI Game Jam 2027.
+
+**Open `index.html`** (images are base64-embedded).
+
+See **HANDOFF.md** for the full state, original vision, known problems, and what the next agent should do.
+
 **Live playable prototype**: https://raw.githubusercontent.com/rhyovar/aether-bonds/main/index.html (save as .html and open, or host)
 
 Non-violent anime-style roguelike platformer / deckbuilder for Asmongold’s AI Game Jam 2027.
