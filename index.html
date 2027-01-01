@@ -5,16 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Aether Bonds - AI Game Jam 2027</title>
   <style>
-    body { margin: 0; background: #0a0015; color: #fff; font-family: 'Segoe UI', sans-serif; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    body { margin: 0; background: #0a0015; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
     #game-container { position: relative; }
-    canvas { border: 2px solid #ff6b9d; box-shadow: 0 0 30px #a855f7; background: #1a0033; }
-    #ui { position: absolute; top: 10px; left: 10px; pointer-events: none; text-shadow: 0 0 5px #000; font-size: 16px; }
-    #deck { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
-    .card { width: 60px; height: 80px; background: rgba(168,85,247,0.9); border: 2px solid #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; pointer-events: auto; transition: transform 0.2s; }
-    .card:hover { transform: translateY(-12px) scale(1.1); }
-    #message { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); font-size: 28px; text-align: center; background: rgba(0,0,0,0.75); padding: 20px 40px; border-radius: 16px; display: none; border: 2px solid #a855f7; }
-    #controls { position: absolute; bottom: 100px; left: 10px; font-size: 13px; opacity: 0.85; max-width: 400px; }
-    #score { position: absolute; top: 10px; right: 10px; text-align: right; }
+    canvas { border: 2px solid #ff6b9d; box-shadow: 0 0 40px #a855f7; background: #1a0033; display: block; }
+    #ui, #score { position: absolute; top: 12px; pointer-events: none; text-shadow: 0 0 6px #000; font-size: 15px; }
+    #ui { left: 12px; }
+    #score { right: 12px; text-align: right; }
+    #deck { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+    .card { width: 64px; height: 84px; background: linear-gradient(145deg, #a855f7, #7c3aed); border: 2px solid #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; pointer-events: auto; transition: all 0.15s; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .card:hover { transform: translateY(-14px) scale(1.08); }
+    #message, #title-screen { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; background: rgba(0,0,0,0.82); padding: 28px 48px; border-radius: 18px; border: 2px solid #c084fc; display: none; }
+    #title-screen { display: block; }
+    #title-screen h1 { margin: 0 0 12px; font-size: 42px; color: #f0abfc; }
+    #title-screen p { margin: 8px 0; opacity: 0.9; }
+    #start-btn { margin-top: 18px; padding: 12px 32px; font-size: 20px; background: #a855f7; border: none; border-radius: 10px; color: #fff; cursor: pointer; pointer-events: auto; }
+    #start-btn:hover { background: #c084fc; }
+    #controls { position: absolute; bottom: 110px; left: 12px; font-size: 13px; opacity: 0.9; max-width: 420px; line-height: 1.4; }
+    #bond-prompt { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); background: rgba(168,85,247,0.9); padding: 8px 16px; border-radius: 8px; display: none; pointer-events: none; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -24,13 +31,20 @@
       <div>Bonds: <span id="bonds">0</span> | Run: <span id="run">1</span> | Height: <span id="height">0</span>m</div>
       <div>Spirits: <span id="spirits">0</span>/5 | Total Runs: <span id="totalRuns">1</span></div>
     </div>
-    <div id="score">Best Height: <span id="best">0</span>m</div>
+    <div id="score">Best Height: <span id="best">0</span>m | Total Bonds: <span id="totalBonds">0</span></div>
     <div id="deck"></div>
     <div id="message"></div>
+    <div id="bond-prompt">Hold SPACE to bond!</div>
+    <div id="title-screen">
+      <h1>Aether Bonds</h1>
+      <p>Ascend floating islands by bonding with spirits</p>
+      <p>Non-violent • Joyful movement • Replayable runs</p>
+      <button id="start-btn">Start Ascent</button>
+    </div>
     <div id="controls">
-      <strong>Controls:</strong> WASD / Arrows move, Space/Up jump<br>
-      Touch spirits to bond (gain card). Click cards for abilities.<br>
-      Bond 5 spirits or climb high to complete run. Multiple runs = 15+ min play.
+      <strong>Controls:</strong> WASD / Arrows move • Space jump / hold to bond<br>
+      Approach spirits and hold Space to bond. Click cards for abilities.<br>
+      Bond 5 spirits or climb high to finish a run. Multiple runs for full playtime.
     </div>
   </div>
   <script>
@@ -38,26 +52,26 @@
     const ctx = canvas.getContext('2d');
     const W = 960, H = 540;
 
-    // Audio context for simple SFX
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx;
-    function initAudio() {
-      if (!audioCtx) audioCtx = new AudioCtx();
-    }
-    function playTone(freq, duration = 0.15, type = 'sine') {
+    function initAudio() { if (!audioCtx) audioCtx = new AudioCtx(); }
+    function playTone(freq, duration = 0.18, type = 'sine', vol = 0.12) {
       initAudio();
       if (!audioCtx) return;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(); osc.stop(audioCtx.currentTime + duration);
     }
+    function playChord(freqs, duration = 0.25) {
+      freqs.forEach((f, i) => setTimeout(() => playTone(f, duration, 'triangle', 0.08), i * 40));
+    }
 
-    // Game state
+    let gameStarted = false;
     let player = { x: 120, y: 280, vx: 0, vy: 0, w: 28, h: 42, onGround: false, facing: 1, shielded: false, invuln: 0 };
     let platforms = [];
     let spirits = [];
@@ -71,12 +85,15 @@
     let deck = [];
     let gameTime = 0;
     let messageTimer = 0;
-    let gravity = 0.45;
-    let jumpPower = -11.5;
-    let moveSpeed = 3.8;
+    let gravity = 0.42;
+    let jumpPower = -11.2;
+    let moveSpeed = 3.6;
     let cameraY = 0;
     let keys = {};
     let totalBondsEver = 0;
+    let bondingSpirit = null;
+    let bondHold = 0;
+    const BOND_TIME = 40;
 
     const spiritTypes = [
       { type: '✨', ability: 'Boost', desc: 'Strong upward boost' },
@@ -85,47 +102,46 @@
       { type: '⚡', ability: 'Speed', desc: 'Move faster briefly' },
       { type: '🌙', ability: 'Glide', desc: 'Reduced gravity' },
       { type: '🔥', ability: 'Dash', desc: 'Horizontal dash' },
-      { type: '💧', ability: 'Float', desc: 'Hover in air' }
+      { type: '💧', ability: 'Float', desc: 'Hover in air' },
+      { type: '🍃', ability: 'Bounce', desc: 'Extra jump height' }
     ];
 
     function generateLevel() {
       platforms = [];
       spirits = [];
-      // Base ground platforms (longer for exploration)
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 35; i++) {
         platforms.push({
-          x: i * 160 - 200,
-          y: 380 + Math.sin(i * 0.7) * 60 + (Math.random() - 0.5) * 30,
-          w: 140 + Math.random() * 40,
-          h: 18,
-          color: '#7c3aed'
+          x: i * 145 - 250,
+          y: 370 + Math.sin(i * 0.65) * 70 + (Math.random() - 0.5) * 40,
+          w: 130 + Math.random() * 50,
+          h: 16,
+          color: '#6d28d9'
         });
       }
-      // Mid and high floating platforms (more for longer ascent)
-      for (let layer = 0; layer < 8; layer++) {
-        for (let i = 0; i < 12; i++) {
+      for (let layer = 0; layer < 10; layer++) {
+        for (let i = 0; i < 14; i++) {
           platforms.push({
-            x: (Math.random() - 0.5) * 1200 + 480,
-            y: 250 - layer * 90 + (Math.random() - 0.5) * 50,
-            w: 90 + Math.random() * 70,
-            h: 14,
-            color: layer % 2 === 0 ? '#a855f7' : '#c084fc'
+            x: (Math.random() - 0.5) * 1400 + 480,
+            y: 220 - layer * 85 + (Math.random() - 0.5) * 60,
+            w: 80 + Math.random() * 80,
+            h: 13,
+            color: layer % 2 === 0 ? '#a855f7' : '#d8b4fe'
           });
         }
       }
-      // Spirits placed on higher platforms
       for (let i = 0; i < 5; i++) {
-        const baseY = 100 - i * 70;
         spirits.push({
-          x: 150 + (i % 3) * 250 + Math.random() * 100,
-          y: baseY + Math.random() * 40,
-          r: 18,
+          x: 180 + (i % 4) * 200 + Math.random() * 80,
+          y: 80 - i * 75 + Math.random() * 50,
+          r: 17,
           bonded: false,
           ...spiritTypes[i % spiritTypes.length]
         });
       }
       deck = [];
       spiritsBonded = 0;
+      bondingSpirit = null;
+      bondHold = 0;
       updateUI();
     }
 
@@ -136,6 +152,7 @@
       document.getElementById('spirits').textContent = spiritsBonded;
       document.getElementById('totalRuns').textContent = totalRuns;
       document.getElementById('best').textContent = bestHeight;
+      document.getElementById('totalBonds').textContent = totalBondsEver;
       const deckEl = document.getElementById('deck');
       deckEl.innerHTML = '';
       deck.forEach((card, i) => {
@@ -149,23 +166,25 @@
     }
 
     function useCard(i) {
+      if (!gameStarted) return;
       const card = deck[i];
       if (!card) return;
       showMessage(card.name + ' activated!');
-      playTone(440 + Math.random() * 200, 0.2, 'square');
-      if (card.name === 'Boost') { player.vy = -15; playTone(600, 0.1); }
-      if (card.name === 'Speed') { moveSpeed = 6.5; setTimeout(() => moveSpeed = 3.8, 3500); }
+      playTone(480 + Math.random() * 180, 0.22, 'square');
+      if (card.name === 'Boost') { player.vy = -14.5; playTone(620, 0.1); }
+      if (card.name === 'Speed') { moveSpeed = 6.2; setTimeout(() => moveSpeed = 3.6, 4000); }
       if (card.name === 'Heal') { bonds += 2; totalBondsEver += 2; }
-      if (card.name === 'Glide') { gravity = 0.18; setTimeout(() => gravity = 0.45, 4500); }
-      if (card.name === 'Shield') { player.shielded = true; player.invuln = 300; setTimeout(() => player.shielded = false, 5000); }
-      if (card.name === 'Dash') { player.vx = player.facing * 12; player.vy = -2; }
-      if (card.name === 'Float') { player.vy = -1; gravity = 0.1; setTimeout(() => gravity = 0.45, 2000); }
+      if (card.name === 'Glide') { gravity = 0.16; setTimeout(() => gravity = 0.42, 5000); }
+      if (card.name === 'Shield') { player.shielded = true; player.invuln = 360; setTimeout(() => player.shielded = false, 5500); }
+      if (card.name === 'Dash') { player.vx = player.facing * 13; player.vy = -1; }
+      if (card.name === 'Float') { player.vy = -0.5; gravity = 0.08; setTimeout(() => gravity = 0.42, 2500); }
+      if (card.name === 'Bounce') { jumpPower = -14; setTimeout(() => jumpPower = -11.2, 4000); }
       deck.splice(i, 1);
       updateUI();
     }
 
     function showMessage(msg) {
-      messageTimer = 150;
+      messageTimer = 160;
       const el = document.getElementById('message');
       el.textContent = msg;
       el.style.display = 'block';
@@ -179,20 +198,21 @@
       totalBondsEver += 3;
       deck.push({ icon: s.type, name: s.ability, desc: s.desc });
       showMessage('Bonded with ' + s.type + '! +' + s.ability);
-      playTone(523, 0.3, 'triangle');
-      for (let i = 0; i < 25; i++) {
+      playChord([523, 659, 784]);
+      for (let i = 0; i < 30; i++) {
         particles.push({
           x: s.x, y: s.y,
-          vx: (Math.random() - 0.5) * 8,
-          vy: (Math.random() - 0.5) * 8 - 2,
-          life: 50 + Math.random() * 20,
-          color: '#f0abfc'
+          vx: (Math.random() - 0.5) * 9,
+          vy: (Math.random() - 0.5) * 9 - 3,
+          life: 55 + Math.random() * 25,
+          color: '#f5d0fe'
         });
       }
       updateUI();
+      document.getElementById('bond-prompt').style.display = 'none';
       if (spiritsBonded >= 5) {
         showMessage('All spirits bonded! Run ' + run + ' complete.');
-        setTimeout(nextRun, 1800);
+        setTimeout(nextRun, 2000);
       }
     }
 
@@ -208,36 +228,72 @@
       player.shielded = false;
       generateLevel();
       showMessage('Run ' + run + ' begins. Ascend and bond!');
-      playTone(392, 0.4, 'sine');
+      playTone(392, 0.45, 'sine');
     }
 
-    window.addEventListener('keydown', e => { keys[e.key] = true; initAudio(); });
+    function startGame() {
+      gameStarted = true;
+      document.getElementById('title-screen').style.display = 'none';
+      initAudio();
+      generateLevel();
+      showMessage('Welcome! Approach spirits and hold Space to bond.');
+      playChord([440, 554, 659]);
+    }
+
+    document.getElementById('start-btn').onclick = startGame;
+    window.addEventListener('keydown', e => {
+      keys[e.key] = true;
+      if (!gameStarted && (e.key === ' ' || e.key === 'Enter')) startGame();
+      initAudio();
+    });
     window.addEventListener('keyup', e => keys[e.key] = false);
 
     function update() {
+      if (!gameStarted) return;
       gameTime++;
       if (player.invuln > 0) player.invuln--;
 
-      // Movement
-      player.vx *= 0.85;
+      player.vx *= 0.82;
       if (keys['ArrowLeft'] || keys['a'] || keys['A']) { player.vx = -moveSpeed; player.facing = -1; }
       if (keys['ArrowRight'] || keys['d'] || keys['D']) { player.vx = moveSpeed; player.facing = 1; }
-      if ((keys[' '] || keys['ArrowUp'] || keys['w'] || keys['W']) && player.onGround) {
+      if ((keys[' '] || keys['ArrowUp'] || keys['w'] || keys['W']) && player.onGround && !bondingSpirit) {
         player.vy = jumpPower;
         player.onGround = false;
-        playTone(330, 0.08, 'square');
+        playTone(340, 0.07, 'square');
+      }
+
+      // Bonding mechanic: hold Space near spirit
+      bondingSpirit = null;
+      for (let s of spirits) {
+        if (!s.bonded && Math.hypot(player.x + 14 - s.x, player.y + 21 - s.y) < 42) {
+          bondingSpirit = s;
+          break;
+        }
+      }
+      const prompt = document.getElementById('bond-prompt');
+      if (bondingSpirit && (keys[' '] || keys['Space'])) {
+        bondHold++;
+        prompt.style.display = 'block';
+        prompt.textContent = 'Bonding... ' + Math.floor((bondHold / BOND_TIME) * 100) + '%';
+        if (bondHold >= BOND_TIME) {
+          bondSpirit(bondingSpirit);
+          bondHold = 0;
+          bondingSpirit = null;
+        }
+      } else {
+        bondHold = Math.max(0, bondHold - 2);
+        if (!bondingSpirit) prompt.style.display = 'none';
       }
 
       player.vy += gravity;
-      if (player.vy > 12) player.vy = 12;
+      if (player.vy > 11) player.vy = 11;
       player.x += player.vx;
       player.y += player.vy;
 
-      // Platform collision (improved)
       player.onGround = false;
       for (let p of platforms) {
-        if (player.x + player.w > p.x + 4 && player.x < p.x + p.w - 4 &&
-            player.y + player.h > p.y && player.y + player.h < p.y + p.h + 12 &&
+        if (player.x + player.w > p.x + 5 && player.x < p.x + p.w - 5 &&
+            player.y + player.h > p.y && player.y + player.h < p.y + p.h + 14 &&
             player.vy >= 0) {
           player.y = p.y - player.h;
           player.vy = 0;
@@ -245,41 +301,30 @@
         }
       }
 
-      // Spirit bonding
-      for (let s of spirits) {
-        if (!s.bonded && Math.hypot(player.x + 14 - s.x, player.y + 21 - s.y) < 36) {
-          bondSpirit(s);
-        }
-      }
-
-      // Bounds and fall recovery
-      if (player.x < -50) player.x = -50;
-      if (player.x > 1000) player.x = 1000;
-      if (player.y > 700) {
-        player.y = 250;
-        player.vy = -4;
+      if (player.x < -80) player.x = -80;
+      if (player.x > 1050) player.x = 1050;
+      if (player.y > 750) {
+        player.y = 240;
+        player.vy = -5;
         if (!player.shielded) {
           bonds = Math.max(0, bonds - 1);
           showMessage('Spirit cushioned the fall!');
         }
       }
 
-      // Camera
-      const targetCam = Math.min(player.y - 280, 0);
-      cameraY += (targetCam - cameraY) * 0.12;
+      const targetCam = Math.min(player.y - 270, 50);
+      cameraY += (targetCam - cameraY) * 0.14;
       const currentHeight = Math.max(0, Math.floor(-cameraY / 2));
       height = currentHeight;
       bestHeight = Math.max(bestHeight, currentHeight);
 
-      // Particles
       particles = particles.filter(p => {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life--;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life--;
         return p.life > 0;
       });
 
-      // High altitude encouragement
-      if (currentHeight > 400 && spiritsBonded >= 2 && messageTimer < 10) {
-        showMessage('High ascent! Keep bonding for full run.');
+      if (currentHeight > 450 && spiritsBonded >= 2 && messageTimer < 15) {
+        showMessage('High ascent! Keep bonding.');
       }
 
       if (messageTimer > 0) {
@@ -292,83 +337,83 @@
 
     function draw() {
       ctx.clearRect(0, 0, W, H);
-
-      // Dynamic sky gradient based on height
-      const skyTop = height > 200 ? '#0f172a' : '#1e1b4b';
-      const skyBot = height > 300 ? '#4c1d95' : '#6d28d9';
+      const skyTop = height > 250 ? '#0c1222' : '#1e1b4b';
+      const skyBot = height > 350 ? '#5b21b6' : '#7c3aed';
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, skyTop);
       grad.addColorStop(1, skyBot);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Stars / aether particles
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      for (let i = 0; i < 60; i++) {
-        const sx = (i * 137 + gameTime * 0.3) % W;
-        const sy = (i * 89 + gameTime * 0.15) % H;
-        ctx.fillRect(sx, sy, 1.5, 1.5);
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      for (let i = 0; i < 70; i++) {
+        const sx = (i * 127 + gameTime * 0.25) % W;
+        const sy = (i * 73 + gameTime * 0.12) % H;
+        ctx.fillRect(sx, sy, 1.8, 1.8);
       }
+
+      if (!gameStarted) return;
 
       ctx.save();
       ctx.translate(0, -cameraY);
 
-      // Platforms
       for (let p of platforms) {
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x, p.y, p.w, p.h);
-        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
         ctx.lineWidth = 1;
         ctx.strokeRect(p.x, p.y, p.w, p.h);
-        // Highlight
-        ctx.fillStyle = 'rgba(255,255,255,0.15)';
-        ctx.fillRect(p.x, p.y, p.w, 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fillRect(p.x, p.y, p.w, 3);
       }
 
-      // Spirits
       for (let s of spirits) {
+        const pulse = Math.sin(gameTime * 0.12 + s.x * 0.01) * 2;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r + Math.sin(gameTime * 0.1 + s.x) * 2, 0, Math.PI * 2);
-        ctx.fillStyle = s.bonded ? '#4ade80' : '#f472b6';
+        ctx.arc(s.x, s.y, s.r + pulse, 0, Math.PI * 2);
+        ctx.fillStyle = s.bonded ? '#4ade80' : (bondingSpirit === s ? '#facc15' : '#f472b6');
         ctx.fill();
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 2;
         ctx.stroke();
-        ctx.font = '18px system-ui';
+        ctx.font = '17px system-ui';
         ctx.fillStyle = '#fff';
         ctx.textAlign = 'center';
         ctx.fillText(s.type, s.x, s.y + 6);
+        // Bond progress ring
+        if (bondingSpirit === s && bondHold > 0) {
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r + 8, -Math.PI/2, -Math.PI/2 + (bondHold / BOND_TIME) * Math.PI * 2);
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
       }
 
-      // Player (more detailed)
       const px = player.x, py = player.y;
       ctx.fillStyle = player.shielded ? '#60a5fa' : '#fbbf24';
       ctx.fillRect(px, py, player.w, player.h);
-      // Body outline
-      ctx.strokeStyle = '#000';
+      ctx.strokeStyle = '#111';
       ctx.lineWidth = 1;
       ctx.strokeRect(px, py, player.w, player.h);
-      // Eyes
       ctx.fillStyle = '#111';
-      const eyeOff = player.facing > 0 ? 6 : 16;
-      ctx.fillRect(px + eyeOff, py + 10, 5, 5);
-      ctx.fillRect(px + eyeOff + 10, py + 10, 5, 5);
-      // Staff
+      const eyeOff = player.facing > 0 ? 5 : 15;
+      ctx.fillRect(px + eyeOff, py + 9, 5, 5);
+      ctx.fillRect(px + eyeOff + 9, py + 9, 5, 5);
       ctx.strokeStyle = '#c084fc';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(px + 14, py + 18);
-      ctx.lineTo(px + 14 + player.facing * 22, py - 8);
+      ctx.moveTo(px + 14, py + 16);
+      ctx.lineTo(px + 14 + player.facing * 20, py - 6);
       ctx.stroke();
-      ctx.fillStyle = '#f0abfc';
+      ctx.fillStyle = '#f5d0fe';
       ctx.beginPath();
-      ctx.arc(px + 14 + player.facing * 22, py - 8, 5, 0, Math.PI * 2);
+      ctx.arc(px + 14 + player.facing * 20, py - 6, 4.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Particles
       for (let p of particles) {
-        ctx.fillStyle = p.color || '#f0abfc';
-        ctx.globalAlpha = p.life / 50;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life / 60;
         ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
         ctx.globalAlpha = 1;
       }
@@ -382,17 +427,15 @@
       requestAnimationFrame(loop);
     }
 
-    // Init
-    generateLevel();
-    showMessage('Aether Bonds - Bond with spirits, ascend the islands!');
+    // Initial draw for title screen
+    draw();
     loop();
 
-    // Ensure multiple runs for length
     setInterval(() => {
-      if (spiritsBonded >= 5 || height > 600) {
-        if (messageTimer < 30) nextRun();
+      if (gameStarted && (spiritsBonded >= 5 || height > 700)) {
+        if (messageTimer < 40) nextRun();
       }
-    }, 8000);
+    }, 7000);
   </script>
 </body>
 </html>
