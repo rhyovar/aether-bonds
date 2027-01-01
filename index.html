@@ -364,6 +364,63 @@
       updateUI();
     }
 
+    function drawPixelChar(x, y, facing, shielded) {
+      const s = 2;
+      const pal = shielded ? ['#60a5fa', '#3b82f6'] : ['#fbbf24', '#f59e0b'];
+      ctx.fillStyle = pal[0];
+      ctx.fillRect(x + 6, y + 16, 16, 24);
+      ctx.fillStyle = pal[1];
+      ctx.fillRect(x + 8, y + 6, 12, 10);
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(x + 6, y + 2, 16, 8);
+      ctx.fillStyle = '#111';
+      const eyeX = facing > 0 ? x + 14 : x + 8;
+      ctx.fillRect(eyeX, y + 10, 3, 3);
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 14, y + 20);
+      ctx.lineTo(x + 14 + facing * 16, y + 4);
+      ctx.stroke();
+      ctx.fillStyle = '#f5d0fe';
+      ctx.beginPath();
+      ctx.arc(x + 14 + facing * 16, y + 4, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSpirit(s) {
+      const pulse = Math.sin(gameTime * 0.15 + s.x * 0.02) * 2;
+      const baseColor = s.bonded ? '#4ade80' : (bondingSpirit === s ? '#facc15' : '#f472b6');
+      ctx.beginPath();
+      const sides = 5 + (Math.floor(s.x) % 3);
+      for (let i = 0; i < sides; i++) {
+        const ang = (i / sides) * Math.PI * 2 + gameTime * 0.01;
+        const r = s.r + pulse + (i % 2) * 3;
+        ctx.lineTo(s.x + Math.cos(ang) * r, s.y + Math.sin(ang) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = baseColor;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fill();
+      ctx.font = '14px system-ui';
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.type, s.x, s.y + 4);
+      if (bondingSpirit === s && bondHold > 0) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r + 10, -Math.PI/2, -Math.PI/2 + (bondHold / BOND_TIME) * Math.PI * 2);
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
     function draw() {
       ctx.save();
       if (shake > 0.5) {
@@ -402,47 +459,10 @@
       }
 
       for (let s of spirits) {
-        const pulse = Math.sin(gameTime * 0.15 + s.x * 0.02) * 2.5;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r + pulse, 0, Math.PI * 2);
-        ctx.fillStyle = s.bonded ? '#4ade80' : (bondingSpirit === s ? '#facc15' : '#f472b6');
-        ctx.fill();
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.font = '16px system-ui';
-        ctx.fillStyle = '#fff';
-        ctx.textAlign = 'center';
-        ctx.fillText(s.type, s.x, s.y + 5);
-        if (bondingSpirit === s && bondHold > 0) {
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r + 9, -Math.PI/2, -Math.PI/2 + (bondHold / BOND_TIME) * Math.PI * 2);
-          ctx.strokeStyle = '#fef08a';
-          ctx.lineWidth = 3.5;
-          ctx.stroke();
-        }
+        drawSpirit(s);
       }
 
-      const px = player.x, py = player.y;
-      ctx.fillStyle = player.shielded ? '#60a5fa' : '#fbbf24';
-      ctx.fillRect(px, py, player.w, player.h);
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(px, py, player.w, player.h);
-      ctx.fillStyle = '#111';
-      const eyeOff = player.facing > 0 ? 4 : 14;
-      ctx.fillRect(px + eyeOff, py + 8, 5, 5);
-      ctx.fillRect(px + eyeOff + 9, py + 8, 5, 5);
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(px + 14, py + 15);
-      ctx.lineTo(px + 14 + player.facing * 18, py - 5);
-      ctx.stroke();
-      ctx.fillStyle = '#f5d0fe';
-      ctx.beginPath();
-      ctx.arc(px + 14 + player.facing * 18, py - 5, 4, 0, Math.PI * 2);
-      ctx.fill();
+      drawPixelChar(player.x, player.y, player.facing, player.shielded);
 
       for (let p of particles) {
         ctx.fillStyle = p.color;
