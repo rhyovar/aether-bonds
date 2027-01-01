@@ -116,7 +116,7 @@
     let bondingSpirit = null;
     let bondHold = 0;
     let ambientStarted = false;
-    let shake = 0;
+    let hitstop = 0;
     const BOND_TIME = 35;
 
     const spiritTypes = [
@@ -237,16 +237,17 @@
       bonds += 3;
       totalBondsEver += 3;
       deck.push({ icon: s.type, name: s.ability, desc: s.desc });
-      showMessage('Bonded with ' + s.type + '! +' + s.ability);
-      playChord([523, 659, 784, 1046]);
-      shake = 10;
-      for (let i = 0; i < 40; i++) {
+      showMessage('BONDED ' + s.type + '  →  ' + s.ability);
+      playChord([523, 659, 784, 1046, 1318]);
+      shake = 12;
+      hitstop = 6;
+      for (let i = 0; i < 50; i++) {
         particles.push({
           x: s.x, y: s.y,
-          vx: (Math.random() - 0.5) * 12,
-          vy: (Math.random() - 0.5) * 12 - 5,
-          life: 70 + Math.random() * 30,
-          color: '#f5d0fe'
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.5) * 14 - 6,
+          life: 80 + Math.random() * 40,
+          color: i % 3 === 0 ? '#fef08a' : '#f5d0fe'
         });
       }
       updateUI();
@@ -311,8 +312,12 @@
     function update() {
       if (!gameStarted || showingSummary) return;
       gameTime++;
+      if (hitstop > 0) {
+        hitstop--;
+        return;
+      }
       if (player.invuln > 0) player.invuln--;
-      if (shake > 0) shake *= 0.85;
+      if (shake > 0) shake *= 0.82;
 
       // Coyote time + jump buffer
       if (player.onGround) {
@@ -497,11 +502,17 @@
       ctx.textAlign = 'center';
       ctx.fillText(s.type, s.x, s.y + 4);
       if (bondingSpirit === s && bondHold > 0) {
+        const progress = bondHold / BOND_TIME;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r + 10, -Math.PI/2, -Math.PI/2 + (bondHold / BOND_TIME) * Math.PI * 2);
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 3;
+        ctx.arc(s.x, s.y, s.r + 12, -Math.PI/2, -Math.PI/2 + progress * Math.PI * 2);
+        ctx.strokeStyle = progress > 0.85 ? '#fef08a' : '#facc15';
+        ctx.lineWidth = 4;
         ctx.stroke();
+        // Inner pulse
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * (0.6 + progress * 0.4), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(254,240,138,' + (0.2 + progress * 0.4) + ')';
+        ctx.fill();
       }
     }
 
