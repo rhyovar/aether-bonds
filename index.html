@@ -94,7 +94,7 @@
 
     let gameStarted = false;
     let showingSummary = false;
-    let player = { x: 120, y: 280, vx: 0, vy: 0, w: 28, h: 42, onGround: false, facing: 1, shielded: false, invuln: 0, coyote: 0 };
+    let player = { x: 120, y: 280, vx: 0, vy: 0, w: 28, h: 42, onGround: false, facing: 1, shielded: false, invuln: 0, coyote: 0, jumpBuffer: 0, scaleX: 1, scaleY: 1, wasGrounded: false };
     let platforms = [];
     let spirits = [];
     let particles = [];
@@ -314,23 +314,48 @@
       if (player.invuln > 0) player.invuln--;
       if (shake > 0) shake *= 0.85;
 
-      // Coyote time
-      if (player.onGround) player.coyote = 8;
-      else if (player.coyote > 0) player.coyote--;
+      // Coyote time + jump buffer
+      if (player.onGround) {
+        player.coyote = 10;
+        player.wasGrounded = true;
+      } else {
+        if (player.coyote > 0) player.coyote--;
+        player.wasGrounded = false;
+      }
 
-      player.vx *= 0.8;
-      if (keys['ArrowLeft'] || keys['a'] || keys['A']) { player.vx = -moveSpeed; player.facing = -1; }
-      if (keys['ArrowRight'] || keys['d'] || keys['D']) { player.vx = moveSpeed; player.facing = 1; }
-      if ((keys[' '] || keys['ArrowUp'] || keys['w'] || keys['W']) && (player.onGround || player.coyote > 0) && !bondingSpirit) {
+      if (keys[' '] || keys['ArrowUp'] || keys['w'] || keys['W']) {
+        if (!player.onGround) player.jumpBuffer = 8;
+      } else {
+        player.jumpBuffer = Math.max(0, player.jumpBuffer - 1);
+      }
+
+      // Variable jump height: release early for shorter hop
+      if (!(keys[' '] || keys['ArrowUp'] || keys['w'] || keys['W']) && player.vy < -4) {
+        player.vy *= 0.6;
+      }
+
+      const canJump = (player.onGround || player.coyote > 0) && !bondingSpirit;
+      if ((player.jumpBuffer > 0 || (keys[' '] || keys['ArrowUp'] || keys['w'] || keys['W'])) && canJump) {
         player.vy = jumpPower;
         player.onGround = false;
         player.coyote = 0;
+        player.jumpBuffer = 0;
+        player.scaleY = 1.25;
+        player.scaleX = 0.8;
         playTone(350, 0.06, 'square');
-        shake = 2;
-        for (let i = 0; i < 6; i++) {
-          particles.push({ x: player.x + 14, y: player.y + 40, vx: (Math.random()-0.5)*3, vy: 1 + Math.random()*2, life: 20, color: '#fbbf24' });
+        shake = 2.5;
+        for (let i = 0; i < 8; i++) {
+          particles.push({ x: player.x + 14, y: player.y + 40, vx: (Math.random()-0.5)*4, vy: 1 + Math.random()*2, life: 18, color: '#fbbf24' });
         }
       }
+
+      // Squash & stretch easing
+      player.scaleX += (1 - player.scaleX) * 0.15;
+      player.scaleY += (1 - player.scaleY) * 0.15;
+
+      player.vx *= 0.78;
+      if (keys['ArrowLeft'] || keys['a'] || keys['A']) { player.vx = -moveSpeed; player.facing = -1; }
+      if (keys['ArrowRight'] || keys['d'] || keys['D']) { player.vx = moveSpeed; player.facing = 1; }
 
       // Bonding
       bondingSpirit = null;
@@ -365,14 +390,20 @@
         if (player.x + player.w > p.x + 4 && player.x < p.x + p.w - 4 &&
             player.y + player.h > p.y && player.y + player.h < p.y + p.h + 12 &&
             player.vy >= 0) {
+          const fallSpeed = player.vy;
           player.y = p.y - player.h;
           player.vy = 0;
+          const justLanded = !player.wasGrounded;
           player.onGround = true;
-          if (player.vy > 4) {
-            for (let i = 0; i < 5; i++) {
-              particles.push({ x: player.x + 14, y: player.y + 42, vx: (Math.random()-0.5)*4, vy: -1, life: 15, color: '#e9d5ff' });
+          if (justLanded && fallSpeed > 2) {
+            player.scaleY = 0.65;
+            player.scaleX = 1.35;
+            shake = Math.min(7, 1.5 + fallSpeed * 0.4);
+            for (let i = 0; i < 8; i++) {
+              particles.push({ x: player.x + 14, y: player.y + 42, vx: (Math.random()-0.5)*5, vy: -1 - Math.random()*2, life: 18, color: '#e9d5ff' });
             }
           }
+          player.wasGrounded = true;
         }
       }
 
@@ -414,27 +445,31 @@
     // ART PLACEHOLDERS: Replace drawPixelChar / drawSpirit with sprite sheet draws
     // when AI-generated assets are ready. Current procedural versions are trailer-safe.
     function drawPixelChar(x, y, facing, shielded) {
-      const s = 2;
+      ctx.save();
+      ctx.translate(x + 14, y + 42);
+      ctx.scale(player.scaleX, player.scaleY);
+      ctx.translate(-14, -42);
       const pal = shielded ? ['#60a5fa', '#3b82f6'] : ['#fbbf24', '#f59e0b'];
       ctx.fillStyle = pal[0];
-      ctx.fillRect(x + 6, y + 16, 16, 24);
+      ctx.fillRect(6, 16, 16, 24);
       ctx.fillStyle = pal[1];
-      ctx.fillRect(x + 8, y + 6, 12, 10);
+      ctx.fillRect(8, 6, 12, 10);
       ctx.fillStyle = '#1f2937';
-      ctx.fillRect(x + 6, y + 2, 16, 8);
+      ctx.fillRect(6, 2, 16, 8);
       ctx.fillStyle = '#111';
-      const eyeX = facing > 0 ? x + 14 : x + 8;
-      ctx.fillRect(eyeX, y + 10, 3, 3);
+      const eyeX = facing > 0 ? 14 : 8;
+      ctx.fillRect(eyeX, 10, 3, 3);
       ctx.strokeStyle = '#c084fc';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(x + 14, y + 20);
-      ctx.lineTo(x + 14 + facing * 16, y + 4);
+      ctx.moveTo(14, 20);
+      ctx.lineTo(14 + facing * 16, 4);
       ctx.stroke();
       ctx.fillStyle = '#f5d0fe';
       ctx.beginPath();
-      ctx.arc(x + 14 + facing * 16, y + 4, 4, 0, Math.PI * 2);
+      ctx.arc(14 + facing * 16, 4, 4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
     function drawSpirit(s) {
