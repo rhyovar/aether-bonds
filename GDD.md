@@ -18,8 +18,9 @@ Joyful, non-violent ascent through floating aether islands. Bond with crystallin
 - Title screen + end-of-run summary screen (stats, Next Run button).
 - Hold Space to bond with progress ring.
 - Screen shake on bond/jump/abilities, coyote time for forgiving jumps.
-- Platform top highlights + bottom edges for readability.
-- Spirits tinted by ability (Nova yellow, Boost cyan, Shield blue, Dash pink).
+- Character: rounded body, soft glow, better head/staff.
+- Multi-stop sky gradient + soft distant clouds + denser stars.
+- Movement trail particles.
 - Deck abilities with juice, particles, Web Audio, fall recovery.
 - Multiple runs with clear start/finish for 15+ min play.
 - Single self-contained HTML file, ready for further art/sound polish or trailer.
