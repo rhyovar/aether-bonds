@@ -434,8 +434,16 @@
         endRun('Summit reached!');
       }
 
+      if (Math.abs(player.vx) > 2 && Math.random() < 0.4) {
+        particles.push({
+          x: player.x + 14, y: player.y + 24,
+          vx: -player.vx * 0.3, vy: (Math.random() - 0.5) * 1.5,
+          life: 12, color: 'rgba(245,208,254,0.6)'
+        });
+      }
+
       particles = particles.filter(p => {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life--;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life--;
         return p.life > 0;
       });
 
@@ -454,26 +462,53 @@
       ctx.translate(x + 14, y + 42);
       ctx.scale(player.scaleX, player.scaleY);
       ctx.translate(-14, -42);
-      const pal = shielded ? ['#60a5fa', '#3b82f6'] : ['#fbbf24', '#f59e0b'];
-      ctx.fillStyle = pal[0];
-      ctx.fillRect(6, 16, 16, 24);
-      ctx.fillStyle = pal[1];
-      ctx.fillRect(8, 6, 12, 10);
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(6, 2, 16, 8);
-      ctx.fillStyle = '#111';
-      const eyeX = facing > 0 ? 14 : 8;
-      ctx.fillRect(eyeX, 10, 3, 3);
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 2;
+
+      // Soft glow
+      const glow = ctx.createRadialGradient(14, 20, 4, 14, 20, 28);
+      glow.addColorStop(0, shielded ? 'rgba(96,165,250,0.4)' : 'rgba(251,191,36,0.35)');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.moveTo(14, 20);
-      ctx.lineTo(14 + facing * 16, 4);
+      ctx.arc(14, 20, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body (rounded torso)
+      ctx.fillStyle = shielded ? '#3b82f6' : '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(8, 16, 12, 22, 6);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = shielded ? '#60a5fa' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(14, 10, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hair / cap
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.ellipse(14, 7, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(facing > 0 ? 16 : 12, 10, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Staff / trail
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(14, 22);
+      ctx.lineTo(14 + facing * 18, 2);
       ctx.stroke();
       ctx.fillStyle = '#f5d0fe';
       ctx.beginPath();
-      ctx.arc(14 + facing * 16, 4, 4, 0, Math.PI * 2);
+      ctx.arc(14 + facing * 18, 2, 4.5, 0, Math.PI * 2);
       ctx.fill();
+
       ctx.restore();
     }
 
@@ -528,19 +563,32 @@
       }
       ctx.clearRect(-10, -10, W + 20, H + 20);
 
-      const skyTop = height > 300 ? '#0a0f1a' : '#1e1b4b';
+      const skyTop = height > 300 ? '#050814' : '#0f172a';
+      const skyMid = height > 400 ? '#1e1b4b' : '#312e81';
       const skyBot = height > 400 ? '#6d28d9' : '#7c3aed';
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, skyTop);
+      grad.addColorStop(0.55, skyMid);
       grad.addColorStop(1, skyBot);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
-      for (let i = 0; i < 80; i++) {
-        const sx = (i * 113 + gameTime * 0.2) % W;
-        const sy = (i * 67 + gameTime * 0.1) % H;
-        ctx.fillRect(sx, sy, 1.6, 1.6);
+      // Distant soft clouds / motes
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      for (let i = 0; i < 6; i++) {
+        const cx = (i * 180 + gameTime * 0.15) % (W + 200) - 100;
+        const cy = 80 + (i % 3) * 90;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 80 + i * 10, 28, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      for (let i = 0; i < 100; i++) {
+        const sx = (i * 97 + gameTime * 0.25) % W;
+        const sy = (i * 53 + gameTime * 0.12) % H;
+        const sz = (i % 5 === 0) ? 2.2 : 1.2;
+        ctx.fillRect(sx, sy, sz, sz);
       }
 
       if (!gameStarted) { ctx.restore(); return; }
