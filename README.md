@@ -4,10 +4,11 @@
 
 Non-violent anime-style roguelike platformer / deckbuilder for Asmongold’s AI Game Jam 2027.
 
-## Current Status (Jan 1, 2027 - Day 1, v3)
-- Fully playable core loop in single HTML file with **title screen**.
-- Hold Space near spirits to bond (progress ring), deck abilities with better SFX, multi-run for 15+ minutes.
-- Commits track every major step for handoff.
+## Current Status (Jan 1, 2027 - Day 1, v4)
+- Polished playable prototype in single HTML file.
+- Title screen, hold-to-bond with progress, end-of-run summary, screen shake, coyote time, dense levels, abilities with juice.
+- Multiple runs provide clear 15+ minutes of gameplay with start and finish.
+- Ready for art integration, additional content, trailer recording, and itch.io/Spawn submission.
 
 ## Concept
 Ascend floating aether islands by bonding with crystalline spirits instead of fighting. Joyful Mario-like movement, collect spirit cards for abilities, complete runs by bonding spirits or reaching high altitudes. Multiple runs provide 15+ minutes of gameplay.
