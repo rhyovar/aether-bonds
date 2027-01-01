@@ -134,35 +134,52 @@
     function generateLevel() {
       platforms = [];
       spirits = [];
-      for (let i = 0; i < 40; i++) {
-        platforms.push({
-          x: i * 140 - 280,
-          y: 360 + Math.sin(i * 0.6) * 80 + (Math.random() - 0.5) * 50,
-          w: 120 + Math.random() * 60,
-          h: 15,
-          color: '#6d28d9'
-        });
-      }
-      for (let layer = 0; layer < 12; layer++) {
-        for (let i = 0; i < 16; i++) {
+
+      // Starting island cluster
+      platforms.push({ x: 40, y: 340, w: 220, h: 28, color: '#7c3aed', type: 'ground' });
+      platforms.push({ x: 280, y: 300, w: 160, h: 22, color: '#8b5cf6', type: 'island' });
+      platforms.push({ x: 480, y: 260, w: 140, h: 20, color: '#a855f7', type: 'island' });
+
+      // Ascending island chains with intentional gaps
+      const clusters = [
+        { baseY: 180, count: 4, startX: 80 },
+        { baseY: 60, count: 5, startX: 60 },
+        { baseY: -80, count: 4, startX: 100 },
+        { baseY: -220, count: 5, startX: 40 },
+        { baseY: -360, count: 4, startX: 90 },
+        { baseY: -500, count: 3, startX: 120 },
+      ];
+
+      for (const c of clusters) {
+        let x = c.startX;
+        for (let i = 0; i < c.count; i++) {
+          const w = 100 + Math.random() * 80;
+          const gap = 40 + Math.random() * 50;
           platforms.push({
-            x: (Math.random() - 0.5) * 1600 + 480,
-            y: 200 - layer * 78 + (Math.random() - 0.5) * 70,
-            w: 70 + Math.random() * 90,
-            h: 12,
-            color: layer % 2 === 0 ? '#a855f7' : '#e9d5ff'
+            x: x,
+            y: c.baseY + (Math.random() - 0.5) * 30,
+            w: w,
+            h: 18 + Math.random() * 8,
+            color: i % 2 === 0 ? '#a855f7' : '#c084fc',
+            type: 'island'
           });
+          x += w + gap;
         }
       }
-      for (let i = 0; i < 5; i++) {
+
+      // Place spirits on higher islands with clear spacing
+      const spiritPlatforms = platforms.filter(p => p.y < 250).sort((a, b) => b.y - a.y);
+      for (let i = 0; i < 5 && i < spiritPlatforms.length; i++) {
+        const p = spiritPlatforms[i * 2] || spiritPlatforms[i];
         spirits.push({
-          x: 160 + (i % 5) * 160 + Math.random() * 60,
-          y: 60 - i * 70 + Math.random() * 40,
-          r: 16,
+          x: p.x + p.w * 0.5 + (Math.random() - 0.5) * 20,
+          y: p.y - 30,
+          r: 18,
           bonded: false,
           ...spiritTypes[(i + run) % spiritTypes.length]
         });
       }
+
       deck = [];
       spiritsBonded = 0;
       bondingSpirit = null;
@@ -598,18 +615,31 @@
       ctx.translate(0, -cameraY);
 
       for (let p of platforms) {
+        // Soft underside glow
+        ctx.fillStyle = 'rgba(168,85,247,0.15)';
+        ctx.beginPath();
+        ctx.ellipse(p.x + p.w/2, p.y + p.h + 6, p.w * 0.4, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Island body (rounded)
         ctx.fillStyle = p.color;
-        ctx.fillRect(p.x, p.y, p.w, p.h);
-        // Top highlight
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.fillRect(p.x, p.y, p.w, 4);
-        // Bottom edge
-        ctx.fillStyle = 'rgba(0,0,0,0.25)';
-        ctx.fillRect(p.x, p.y + p.h - 3, p.w, 3);
-        // Soft side edges
-        ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1);
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 8);
+        ctx.fill();
+
+        // Grass / top highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.beginPath();
+        ctx.roundRect(p.x + 4, p.y, p.w - 8, 5, 4);
+        ctx.fill();
+
+        // Small floating rocks under some islands
+        if (p.type === 'island' && Math.floor(p.x) % 3 === 0) {
+          ctx.fillStyle = 'rgba(196,132,252,0.5)';
+          ctx.beginPath();
+          ctx.ellipse(p.x + p.w * 0.3, p.y + p.h + 14, 8, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       for (let s of spirits) {
