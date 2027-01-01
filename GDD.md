@@ -18,7 +18,9 @@ Joyful, non-violent ascent through floating aether islands. Bond with crystallin
 - Title screen + end-of-run summary screen (stats, Next Run button).
 - Hold Space to bond with progress ring.
 - Screen shake on bond/jump/abilities, coyote time for forgiving jumps.
-- Procedural sprite drawing (layered character + crystalline spirits with seeded variation).
+- Ambient drone + richer procedural SFX.
+- Jump particles and stronger bonding juice (trailer-friendly visual feedback).
+- Polished title screen.
 - Deck abilities with juice, particles, Web Audio, fall recovery.
 - Multiple runs with clear start/finish for 15+ min play.
 - Single self-contained HTML file, ready for further art/sound polish or trailer.
